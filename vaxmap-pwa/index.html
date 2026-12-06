@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1769d2">
+<meta name="description" content="Find vaccination clinics, explore vaccine availability, and check booking options with VaxMap.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/vaxmap-192.png">
+<title>VaxMap</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--bg:#f5f7fb;--surface:#fff;--ink:#172033;--muted:#667085;--brand:#1769d2;--brand-dark:#1057b5;--line:#e6eaf0;--soft:#eef4fc;--ok:#168653;--low:#b7791f;--out:#c2413b;--shadow:0 12px 36px rgba(16,35,68,.08)}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;height:100dvh}button,input,select{font:inherit}button{cursor:pointer;transition:background .18s,border-color .18s,transform .18s}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #9bc5ff;outline-offset:2px}
+[hidden]{display:none!important}
+/* Login screen */
+#loginScreen{position:fixed;inset:0;z-index:3000;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 15% 10%,#e8f1ff 0,transparent 42%),radial-gradient(ellipse at 90% 90%,#edf5ff 0,transparent 38%),#f7f9fc}
+.login-card{width:min(100%,410px);padding:38px 36px 30px;background:#fff;border:1px solid #e8edf4;border-radius:22px;box-shadow:0 24px 70px rgba(26,52,91,.11)}
+.brand-mark{width:48px;height:48px;display:grid;place-items:center;border-radius:15px;background:#eaf2ff;color:var(--brand);font-size:24px;margin-bottom:22px}
+.login-card h1{font-size:1.65rem;letter-spacing:-.04em;margin:0 0 6px}.login-sub{color:var(--muted);margin:0 0 28px}
+.field{display:grid;gap:7px;margin:0 0 16px}.field label{font-size:.86rem;font-weight:650;color:#344054}.field input{width:100%;padding:12px 13px;border:1px solid #d9e0ea;border-radius:10px;background:#fff;color:var(--ink)}.field input::placeholder{color:#98a2b3}
+.login-options{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:4px 0 22px;font-size:.84rem;color:var(--muted)}.remember{display:flex;align-items:center;gap:7px}.remember input{accent-color:var(--brand)}.text-link{color:var(--brand);text-decoration:none;font-weight:600}.login-submit{width:100%;border:0;border-radius:10px;padding:12px 16px;background:var(--brand);color:#fff;font-weight:700;box-shadow:0 5px 12px #1769d226}.login-submit:hover{background:var(--brand-dark);transform:translateY(-1px)}.preview-submit{width:100%;margin-top:10px;padding:11px 14px;border:1px solid #dce3ed;border-radius:10px;background:#fff;color:#344054;font-weight:650}.preview-submit:hover{background:#f7f9fc;border-color:#c7d2e1}.login-note{font-size:.76rem;color:#98a2b3;text-align:center;margin:22px 0 0}.login-error{min-height:18px;color:#c2413b;font-size:.82rem;margin:-7px 0 10px}
+#appShell{display:flex;flex-direction:column;min-height:0;height:100%;width:100%}
+header{background:var(--surface);border-bottom:1px solid var(--line);padding:12px 22px;display:flex;gap:18px;align-items:center;flex-wrap:wrap;z-index:500}
+header h1{font-size:1.15rem;letter-spacing:-.03em;margin:0;white-space:nowrap;color:#15243b}header h1 span{color:var(--brand)}
+form#searchForm{display:flex;gap:8px;flex:1;min-width:240px;max-width:850px}input,select{padding:10px 12px;border:1px solid #dce3ed;border-radius:9px;background:#fff;color:var(--ink)}#q{flex:1;min-width:0}button{padding:9px 13px;border:1px solid #dce3ed;border-radius:9px;background:#fff;color:#344054;font-weight:600}button:hover{background:#f7f9fc;border-color:#c7d2e1}button.pri{background:var(--brand);color:#fff;border-color:var(--brand)}button.pri:hover{background:var(--brand-dark)}#voice.listening{background:#e7f6ee;border-color:#168653;color:#168653}button:disabled{opacity:.45;cursor:not-allowed}
+.header-actions{display:flex;align-items:center;gap:9px;margin-left:auto}#vac{min-width:145px}.signout{font-size:.83rem;padding:9px 11px}
+#banner{display:none;background:#fff6df;color:#79520b;padding:9px 22px;font-size:.88rem;border-bottom:1px solid #f3e3b8}#banner.show{display:block}#banner button{margin-left:8px;padding:4px 9px}
+main{display:grid;grid-template-columns:minmax(320px,390px) minmax(0,1fr);grid-template-rows:minmax(0,1fr);flex:1;min-height:0}
+#listPane{overflow:auto;padding:18px;display:flex;flex-direction:column;gap:12px;border-right:1px solid var(--line);background:#f8fafd}#mapPane{position:relative;min-width:0}#map{position:absolute;inset:0}
+.bar{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:.82rem;color:var(--muted);padding:0 2px 2px}.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:15px;display:grid;gap:10px;box-shadow:0 2px 8px rgba(16,35,68,.025)}.card h3{margin:0;font-size:.97rem;line-height:1.35;letter-spacing:-.01em}.card small{color:var(--muted);font-size:.8rem}.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{background:var(--soft);color:#285b9e;border-radius:99px;padding:4px 9px;font-size:.72rem;font-weight:600}.badge{border-radius:99px;padding:4px 9px;font-size:.7rem;font-weight:700;white-space:nowrap}.b-high{background:#e7f6ee;color:var(--ok)}.b-low{background:#fff4df;color:var(--low)}.b-out{background:#fdebea;color:var(--out)}.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.card .row:last-child{padding-top:2px}.card .row button{font-size:.8rem}.skel{height:132px;border-radius:14px;background:linear-gradient(90deg,#e9eef5 25%,#f5f7fa 50%,#e9eef5 75%);background-size:200% 100%;animation:sh 1.2s infinite}@keyframes sh{to{background-position:-200% 0}}.state{text-align:center;padding:30px 16px;background:var(--surface);border:1px dashed #d7dfeb;border-radius:14px;color:var(--muted)}.state b{display:block;color:var(--ink);margin-bottom:5px}.pin{width:19px;height:19px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 7px #0004}
+footer{background:#fff;border-top:1px solid var(--line);padding:8px 18px;font-size:.74rem;color:var(--muted);display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}footer select{padding:4px 7px;font-size:.74rem}nav{display:none}
+#modal{display:none;position:fixed;inset:0;background:#10182899;z-index:2000;align-items:center;justify-content:center;padding:18px}#modal.show{display:flex}.sheet{background:#fff;border-radius:16px;width:min(720px,94vw);height:min(720px,90dvh);display:grid;grid-template-rows:auto 1fr;overflow:hidden;box-shadow:var(--shadow)}.sheet .top{display:flex;justify-content:space-between;align-items:center;padding:13px 16px;border-bottom:1px solid var(--line)}.sheet .body{position:relative}.sheet iframe{width:100%;height:100%;border:0}.sheet .msg{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:20px;background:#fff;color:var(--muted)}.leaflet-container{font:inherit}
+@media(max-width:900px){main{grid-template-columns:1fr}#listPane,#mapPane{display:none;border:0}body[data-view=list] #listPane{display:flex}body[data-view=map] #mapPane{display:block}nav{display:flex;background:#fff;border-top:1px solid var(--line)}nav a{flex:1;text-align:center;padding:12px 0;color:var(--muted);text-decoration:none;font-weight:650}body[data-view=list] nav a[href="#list"],body[data-view=map] nav a[href="#map"]{color:var(--brand);box-shadow:inset 0 3px var(--brand)}header{padding:11px 14px;gap:10px}header h1{width:100%}form#searchForm{max-width:none;min-width:0} .header-actions{margin-left:0}#vac{flex:1}.sheet{width:100vw;height:100dvh;border-radius:0}#listPane{padding:13px}}
+@media(max-width:520px){.login-card{padding:30px 23px 25px}.login-card h1{font-size:1.5rem}header{gap:9px}form#searchForm{width:100%;flex-basis:100%}.header-actions{width:100%}.header-actions select{flex:1}#listPane{padding:11px}.card{padding:13px}footer{justify-content:center;text-align:center}footer span{display:none}#modal{padding:0}}
+</style>
+</head>
+<body data-view="map">
+<div id="loginScreen">
+  <section class="login-card" aria-labelledby="loginTitle">
+    <div class="brand-mark" aria-hidden="true">✚</div>
+    <h1 id="loginTitle">Welcome to <span style="color:#1769d2">VaxMap</span></h1>
+    <p class="login-sub">Sign in to explore nearby vaccination clinics and booking availability.</p>
+    <form id="loginForm">
+      <div class="field"><label for="loginEmail">Email address</label><input id="loginEmail" type="email" placeholder="you@example.com" autocomplete="username" required></div>
+      <div class="field"><label for="loginPassword">Password</label><input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password" required minlength="4"></div>
+      <div class="login-options"><label class="remember"><input type="checkbox" id="rememberMe"> Remember me</label><a class="text-link" href="#" id="forgotLink">Forgot password?</a></div>
+      <p class="login-error" id="loginError" role="alert"></p>
+      <button class="login-submit" type="submit">Sign in</button>
+      <button class="preview-submit" type="button" id="previewDemo">Preview without signing in</button>
+    </form>
+    <p class="login-note">Demo preview · Authentication is not connected yet</p>
+  </section>
+</div>
+<div id="appShell" hidden>
+<header>
+  <h1>✚ <span>VaxMap</span></h1>
+  <form id="searchForm">
+    <input id="q" type="search" placeholder="Search an address or place…" aria-label="Search location">
+    <button class="pri" type="submit">Search</button>
+    <button type="button" id="voice" title="Search using your voice" aria-label="Search using your voice">🎙</button>
+    <button type="button" id="geo" title="Use my location">📍</button>
+  </form>
+  <div class="header-actions">
+    <select id="vac" aria-label="Filter by vaccine">
+      <option value="all">All vaccines</option><option>Flu</option><option>HPV</option><option>Hepatitis B</option><option>Pneumonia</option>
+    </select>
+    <button type="button" class="signout" id="signOut">Sign out</button>
+  </div>
+</header>
+<div id="banner"></div>
+<main>
+  <section id="listPane" aria-label="Clinics"></section>
+  <section id="mapPane"><div id="map"></div></section>
+</main>
+<nav><a href="#map">🗺 Map</a><a href="#list">📋 Clinics</a></nav>
+<footer>
+  <span>Data: © OpenStreetMap contributors · Scheduling: Cal.com · Sample clinic data</span>
+  <label>Demo state:
+    <select id="sim"><option value="">Normal</option><option value="error">Simulate failed request</option><option value="empty">Simulate empty result</option></select>
+  </label>
+</footer>
+
+<div id="modal" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div class="top"><strong id="mTitle">Book</strong><button id="mClose">✕ Close</button></div>
+    <div class="body"><iframe id="calFrame" title="Cal.com booking"></iframe><div class="msg" id="mMsg">Loading scheduler…</div></div>
+  </div>
+</div>
+</div><!-- /appShell -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+/* ================= CONFIG ================= */
+const CONFIG = {
+  // URL of the small backend proxy (server.js) that holds the Cal.com API key.
+  // The key is NEVER placed in this file. Leave "" to run in demo mode with generated slots.
+  PROXY_URL: "",
+  DEFAULT_CENTER: [14.43, 120.94],
+  NOMINATIM: "https://nominatim.openstreetmap.org/search"
+};
+/* Sample clinics (replace with your PostgreSQL/PostGIS API later). cal = Cal.com username/event-slug */
+const CLINICS = [
+  {id:1,name:"Poblacion Health Center",addr:"Main St., Poblacion",lat:14.4297,lng:120.9367,vaccines:["Flu","Hepatitis B"],stock:"high",cal:"vaxmap-demo/poblacion"},
+  {id:2,name:"Sunrise Community Clinic",addr:"Aguinaldo Hwy",lat:14.4120,lng:120.9480,vaccines:["Flu","HPV","Pneumonia"],stock:"low",cal:"vaxmap-demo/sunrise"},
+  {id:3,name:"CarePlus Immunization Center",addr:"Palico Rd.",lat:14.4450,lng:120.9210,vaccines:["HPV","Hepatitis B"],stock:"high",cal:"vaxmap-demo/careplus"},
+  {id:4,name:"Greenfields Medical Clinic",addr:"Greenfield Ave.",lat:14.4030,lng:120.9150,vaccines:["Pneumonia","Flu"],stock:"out",cal:"vaxmap-demo/greenfields"},
+  {id:5,name:"Riverside Family Health",addr:"Riverside Dr.",lat:14.4560,lng:120.9560,vaccines:["Flu","HPV","Hepatitis B","Pneumonia"],stock:"high",cal:"vaxmap-demo/riverside"},
+  {id:6,name:"Bayan Rural Health Unit",addr:"Bayan Rd.",lat:14.3920,lng:120.9650,vaccines:["Hepatitis B"],stock:"low",cal:"vaxmap-demo/bayan"}
+];
+const $ = s => document.querySelector(s);
+const COLORS = {high:"#1a9d57",low:"#e09a12",out:"#d6453d"};
+const LABEL = {high:"In stock",low:"Low stock",out:"Out of stock"};
+let origin = CONFIG.DEFAULT_CENTER, clinics = [], slots = {}, markers = {}, state = "loading", tileErrs = 0;
+
+/* ================= MAP ================= */
+let map = null, originMarker = null;
+if (window.L) {
+  map = L.map("map").setView(origin, 12);
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+    maxZoom: 19,
+    attribution: "Tiles &copy; Esri"
+  })
+    .on("tileerror", () => { if (++tileErrs === 3) banner("Map tiles could not load. Check your connection.", loadAll); })
+    .addTo(map);
+  originMarker = L.circleMarker(origin, {radius:7, color:"#0b6bcb", fillOpacity:.9}).addTo(map).bindTooltip("Search center");
+} else {
+  document.getElementById("map").innerHTML = '<div class="state" style="margin:24px"><b>Map library unavailable</b>The clinic list remains available. Reconnect to load the interactive map.</div>';
+}
+
+/* ================= API 1: OpenStreetMap Nominatim (public, no key) ================= */
+async function geocode(text) {
+  if ($("#sim").value === "error") throw new Error("Simulated failure");
+  const r = await fetch(`${CONFIG.NOMINATIM}?format=json&limit=1&countrycodes=ph&q=${encodeURIComponent(text)}`, {headers:{Accept:"application/json"}});
+  if (!r.ok) throw new Error("Nominatim " + r.status);
+  const j = await r.json();
+  return j[0] ? {lat:+j[0].lat, lng:+j[0].lon, name:j[0].display_name} : null;
+}
+/* ================= API 2: Cal.com availability (through secure proxy) ================= */
+async function getSlots(c) {
+  if ($("#sim").value === "error") throw new Error("Simulated failure");
+  if (!CONFIG.PROXY_URL) { // demo mode
+    await new Promise(r => setTimeout(r, 400 + Math.random() * 700));
+    const n = c.stock === "out" ? 0 : 2 + (c.id * 3) % 9;
+    const d = new Date(Date.now() + (c.id % 3 + 1) * 864e5); d.setHours(9 + c.id % 4, 0, 0, 0);
+    return {next: n ? d.toISOString() : null, count: n, demo: true};
+  }
+  const r = await fetch(`${CONFIG.PROXY_URL}/api/slots?clinic=${c.id}`);
+  if (!r.ok) throw new Error("Slots " + r.status);
+  return r.json(); // {next, count}
+}
+/* Clinic inventory request (stand-in for Express + PostGIS endpoint) */
+async function fetchClinics() {
+  await new Promise(r => setTimeout(r, 600));
+  const s = $("#sim").value;
+  if (s === "error") throw new Error("Simulated failure");
+  return s === "empty" ? [] : CLINICS;
+}
+
+/* ================= Combine both APIs ================= */
+const km = (a, b) => { const R = 6371, t = x => x * Math.PI / 180, dl = t(b[0]-a[0]), dn = t(b[1]-a[1]);
+  const h = Math.sin(dl/2)**2 + Math.cos(t(a[0])) * Math.cos(t(b[0])) * Math.sin(dn/2)**2; return 2 * R * Math.asin(Math.sqrt(h)); };
+
+async function loadAll() {
+  hideBanner(); state = "loading"; render();
+  try { clinics = await fetchClinics(); } catch (e) { state = "error"; render(); return; }
+  state = "ready"; render();
+  clinics.forEach(c => { slots[c.id] = {s:"loading"}; });
+  render();
+  await Promise.all(clinics.map(async c => {
+    try { slots[c.id] = {s:"ok", ...(await getSlots(c))}; } catch { slots[c.id] = {s:"err"}; }
+    render();
+  }));
+}
+
+/* ================= RENDER ================= */
+function fmt(iso) { return new Date(iso).toLocaleString([], {weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}); }
+function slotHtml(c) {
+  const s = slots[c.id] || {};
+  if (s.s === "loading") return "<small>⏳ Checking slots…</small>";
+  if (s.s === "err") return "<small>⚠️ Slots unavailable</small>";
+  if (s.s === "ok") return s.count ? `<small>🗓 Next: <b>${fmt(s.next)}</b> · ${s.count} open${s.demo ? " (demo)" : ""}</small>` : "<small>No open slots</small>";
+  return "";
+}
+function render() {
+  const pane = $("#listPane"), f = $("#vac").value;
+  Object.values(markers).forEach(m => m.remove()); markers = {};
+  if (state === "loading") { pane.innerHTML = '<div class="skel"></div>'.repeat(4); return; }
+  if (state === "error") { pane.innerHTML = '<div class="state"><b>Couldn\'t load clinics</b>Check your connection and try again.<br><br><button class="pri" id="retry">Retry</button></div>'; $("#retry").onclick = loadAll; return; }
+  const list = clinics.filter(c => f === "all" || c.vaccines.includes(f))
+    .map(c => ({...c, d: km(origin, [c.lat, c.lng])})).sort((a, b) => a.d - b.d);
+  if (!list.length) { pane.innerHTML = `<div class="state"><b>No clinics found</b>${clinics.length ? "No clinic offers that vaccine nearby. Try another filter." : "No clinics are registered in this area yet."}</div>`; return; }
+  pane.innerHTML = `<div class="bar"><span>${list.length} clinic${list.length > 1 ? "s" : ""}, nearest first</span></div>` + list.map(c => `
+    <article class="card" data-id="${c.id}">
+      <div class="row"><h3>${c.name}</h3><span class="badge b-${c.stock}">${LABEL[c.stock]}</span></div>
+      <small>${c.addr} · ${c.d.toFixed(1)} km away</small>
+      <div class="chips">${c.vaccines.map(v => `<span class="chip">${v}</span>`).join("")}</div>
+      ${slotHtml(c)}
+      <div class="row"><button data-focus="${c.id}">Show on map</button><button class="pri" data-book="${c.id}" ${c.stock === "out" ? "disabled" : ""}>Book slot</button></div>
+    </article>`).join("");
+  if (map && window.L) list.forEach(c => {
+    const icon = L.divIcon({className:"", html:`<div class="pin" style="background:${COLORS[c.stock]}"></div>`, iconSize:[20,20], iconAnchor:[10,10]});
+    markers[c.id] = L.marker([c.lat, c.lng], {icon}).addTo(map)
+      .bindPopup(`<b>${c.name}</b><br>${LABEL[c.stock]} · ${c.d.toFixed(1)} km<br><a href="#book/${c.id}">Book a slot</a>`);
+  });
+}
+$("#listPane").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.book) location.hash = "book/" + b.dataset.book;
+  if (b.dataset.focus) { location.hash = "map"; const c = clinics.find(x => x.id == b.dataset.focus); if (map) { map.setView([c.lat, c.lng], 15); setTimeout(() => markers[c.id] && markers[c.id].openPopup(), 250); } }
+});
+
+/* ================= Banner / search / geolocation ================= */
+function banner(msg, retry) { const b = $("#banner"); b.textContent = msg; if (retry) { const x = document.createElement("button"); x.textContent = "Retry"; x.onclick = () => { tileErrs = 0; retry(); }; b.append(x); } b.classList.add("show"); }
+function hideBanner() { $("#banner").classList.remove("show"); }
+function setOrigin(lat, lng, label) { origin = [lat, lng]; if (originMarker && map) { originMarker.setLatLng(origin).setTooltipContent(label || "Search center"); map.setView(origin, 13); } render(); }
+
+$("#searchForm").addEventListener("submit", async e => {
+  e.preventDefault(); const q = $("#q").value.trim(); if (!q) return;
+  hideBanner(); $("#listPane").innerHTML = '<div class="skel"></div>'.repeat(3);
+  try {
+    const g = await geocode(q);
+    if (!g) { banner(`No place found for "${q}". Try a different address.`); render(); return; }
+    setOrigin(g.lat, g.lng, g.name);
+  } catch { banner("Location search failed.", () => $("#searchForm").requestSubmit()); render(); }
+});
+
+/* ================= Voice search ================= */
+const voiceButton = $("#voice");
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SpeechRecognition) {
+  voiceButton.title = "Voice search is not supported in this browser";
+  voiceButton.addEventListener("click", () => banner("Voice search is not supported in this browser. You can type a location instead."));
+} else {
+  const recognition = new SpeechRecognition();
+  recognition.lang = "en-PH";
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+  recognition.onstart = () => { voiceButton.classList.add("listening"); voiceButton.textContent = "●"; banner("Listening… say a location name."); };
+  recognition.onresult = event => {
+    const spoken = event.results[0][0].transcript.trim();
+    $("#q").value = spoken;
+    hideBanner();
+    $("#searchForm").requestSubmit();
+  };
+  recognition.onerror = event => {
+    voiceButton.classList.remove("listening");
+    banner(event.error === "not-allowed" ? "Microphone permission was denied. You can type a location instead." : "Voice search couldn't recognize your request. Please try again.");
+  };
+  recognition.onend = () => { voiceButton.classList.remove("listening"); voiceButton.textContent = "🎙"; };
+  voiceButton.addEventListener("click", () => {
+    if (!navigator.onLine) return banner("Voice search may require an internet connection in this browser.");
+    try { recognition.start(); } catch { banner("Voice search is already active. Please wait."); }
+  });
+}
+
+$("#geo").onclick = () => {
+  if (!navigator.geolocation) return banner("Geolocation is not supported on this device.");
+  navigator.geolocation.getCurrentPosition(p => setOrigin(p.coords.latitude, p.coords.longitude, "You are here"),
+    () => banner("Couldn't get your location. Allow location access or search an address."), {timeout:10000});
+};
+$("#vac").onchange = render;
+$("#sim").onchange = () => { if ($("#sim").value === "empty") $("#vac").value = "all"; loadAll(); };
+addEventListener("offline", () => banner("You're offline. Saved clinic information may remain available; location search, live availability, map tiles, and booking need internet."));
+addEventListener("online", () => { hideBanner(); loadAll(); });
+
+/* ================= Booking modal (Cal.com embed) ================= */
+let timer;
+function openBook(id) {
+  const c = CLINICS.find(x => x.id === id); if (!c) return;
+  $("#mTitle").textContent = "Book at " + c.name;
+  const msg = $("#mMsg"), fr = $("#calFrame"); msg.style.display = "grid"; msg.textContent = "Loading scheduler…";
+  fr.onload = () => { clearTimeout(timer); msg.style.display = "none"; };
+  fr.src = `https://cal.com/${c.cal}?embed=true&layout=month_view`;
+  timer = setTimeout(() => { msg.style.display = "grid"; msg.innerHTML = `Scheduler is taking too long or is offline.<br><br><a href="https://cal.com/${c.cal}" target="_blank" rel="noopener">Open booking page in browser</a>`; }, 12000);
+  $("#modal").classList.add("show");
+}
+function closeBook() { clearTimeout(timer); $("#modal").classList.remove("show"); $("#calFrame").removeAttribute("src"); }
+$("#mClose").onclick = () => history.length > 1 ? history.back() : (location.hash = "map");
+
+/* ================= Hash routing (makes Back button work inside WebView) ================= */
+function route() {
+  const [v, id] = (location.hash.slice(1) || "map").split("/");
+  if (v === "book" && id) openBook(+id);
+  else { closeBook(); document.body.dataset.view = v === "list" ? "list" : "map"; if (map) setTimeout(() => map.invalidateSize(), 50); }
+}
+addEventListener("hashchange", route);
+matchMedia("(min-width:900px)").addEventListener("change", () => { if (map) setTimeout(() => map.invalidateSize(), 50); });
+
+// Frontend-only sign-in presentation. Connect a real auth provider before production use.
+const loginScreen = $("#loginScreen"), appShell = $("#appShell");
+function enterDemo() {
+  $("#loginError").textContent = "";
+  loginScreen.hidden = true;
+  appShell.hidden = false;
+  document.body.dataset.view = "map";
+  if (map) setTimeout(() => map.invalidateSize(true), 120);
+}
+$("#loginForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const email = $("#loginEmail").value.trim();
+  const password = $("#loginPassword").value;
+  if (!email || !password) {
+    $("#loginError").textContent = "Enter any email and password to preview the demo.";
+    return;
+  }
+  // Prototype only: accepts any non-empty email/password. No account is created or verified.
+  enterDemo();
+});
+$("#previewDemo").addEventListener("click", enterDemo);
+$("#signOut").addEventListener("click", () => {
+  appShell.hidden = true; loginScreen.hidden = false;
+  $("#loginPassword").value = "";
+});
+$("#forgotLink").addEventListener("click", e => { e.preventDefault(); $("#loginError").textContent = "Password recovery will be available when account authentication is connected."; });
+route(); loadAll();
+
+/* ================= PWA service worker ================= */
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {
+      banner("App installation and offline caching could not be enabled in this browser.");
+    });
+  });
+}
+</script>
+</body>
+</html>
