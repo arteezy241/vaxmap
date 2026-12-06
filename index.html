@@ -93,15 +93,14 @@ footer{background:#fff;border-top:1px solid var(--line);padding:8px 18px;font-si
 <script>
 /* ================= CONFIG ================= */
 const CONFIG = {
-  // URL of the small backend proxy (server.js) that holds the Cal.com API key.
-  // The key is NEVER placed in this file. Leave "" to run in demo mode with generated slots.
-  PROXY_URL: "",
+  PROXY_URL: "https://vaxmap-backend.onrender.com",
+  PROXY_URL: "https://YOUR-RENDER-SERVICE.onrender.com",
   DEFAULT_CENTER: [14.43, 120.94],
   NOMINATIM: "https://nominatim.openstreetmap.org/search"
 };
 /* Sample clinics (replace with your PostgreSQL/PostGIS API later). cal = Cal.com username/event-slug */
 const CLINICS = [
-  {id:1,name:"Poblacion Health Center",addr:"Main St., Poblacion",lat:14.4297,lng:120.9367,vaccines:["Flu","Hepatitis B"],stock:"high",cal:"vaxmap-demo/poblacion"},
+  {id:1,name:"Poblacion Health Center",addr:"Main St., Poblacion",lat:14.4297,lng:120.9367,vaccines:["Flu","Hepatitis B"],stock:"high",cal:"mhico-sarria-c1tlmm/clinic-appointment"},
   {id:2,name:"Sunrise Community Clinic",addr:"Aguinaldo Hwy",lat:14.4120,lng:120.9480,vaccines:["Flu","HPV","Pneumonia"],stock:"low",cal:"vaxmap-demo/sunrise"},
   {id:3,name:"CarePlus Immunization Center",addr:"Palico Rd.",lat:14.4450,lng:120.9210,vaccines:["HPV","Hepatitis B"],stock:"high",cal:"vaxmap-demo/careplus"},
   {id:4,name:"Greenfields Medical Clinic",addr:"Greenfield Ave.",lat:14.4030,lng:120.9150,vaccines:["Pneumonia","Flu"],stock:"out",cal:"vaxmap-demo/greenfields"},
